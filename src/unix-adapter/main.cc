@@ -592,7 +592,11 @@ int main(int argc, char *argv[])
     winsize sz = { 0 };
     sz.ws_col = 80;
     sz.ws_row = 25;
-    ioctl(STDIN_FILENO, TIOCGWINSZ, &sz);
+    if (ioctl(STDIN_FILENO, TIOCGWINSZ, &sz) != 0 ||
+            sz.ws_col == 0 || sz.ws_row == 0) {
+        sz.ws_col = 80;
+        sz.ws_row = 25;
+    }
 
     DWORD agentFlags = WINPTY_FLAG_ALLOW_CURPROC_DESKTOP_CREATION;
     if (args.testConerr)        { agentFlags |= WINPTY_FLAG_CONERR; }
@@ -687,8 +691,9 @@ int main(int argc, char *argv[])
         // Check for terminal resize.
         {
             winsize sz2;
-            ioctl(STDIN_FILENO, TIOCGWINSZ, &sz2);
-            if (memcmp(&sz, &sz2, sizeof(sz)) != 0) {
+            if (ioctl(STDIN_FILENO, TIOCGWINSZ, &sz2) == 0 &&
+                    sz2.ws_col > 0 && sz2.ws_row > 0 &&
+                    memcmp(&sz, &sz2, sizeof(sz)) != 0) {
                 sz = sz2;
                 winpty_set_size(wp, sz.ws_col, sz.ws_row, NULL);
             }
